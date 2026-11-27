@@ -17,21 +17,13 @@ from cryptography.x509.oid import NameOID
 from lupaxa.ssl_expiry.lookup import LeafCert, lookup, probe_certificate
 
 
-def _leaf(
-    when: datetime,
-    organization: str | None = "Let's Encrypt",
-    common_name: str | None = "R3",
-) -> LeafCert:
+def _leaf(when: datetime, organization: str | None = "Let's Encrypt", common_name: str | None = "R3") -> LeafCert:
     return LeafCert(when, organization, common_name)
 
 
 def test_future_certificate() -> None:
     when = datetime(2027, 3, 15, tzinfo=UTC)
-    result = lookup(
-        "Example.COM.",
-        now=datetime(2026, 9, 22, tzinfo=UTC),
-        probe=lambda _host, _timeout: _leaf(when),
-    )
+    result = lookup("Example.COM.", now=datetime(2026, 9, 22, tzinfo=UTC), probe=lambda _host, _timeout: _leaf(when))
     assert result.host == "example.com"
     assert result.status == "expires"
     assert result.issuer == "Let's Encrypt"
@@ -41,47 +33,30 @@ def test_future_certificate() -> None:
 
 def test_expired_certificate_keeps_a_negative_count() -> None:
     when = datetime(2026, 9, 10, tzinfo=UTC)
-    result = lookup(
-        "example.org",
-        now=datetime(2026, 9, 22, tzinfo=UTC),
-        probe=lambda _host, _timeout: _leaf(when),
-    )
+    result = lookup("example.org", now=datetime(2026, 9, 22, tzinfo=UTC), probe=lambda _host, _timeout: _leaf(when))
     assert result.status == "expires"
     assert result.days_remaining == -12
 
 
 def test_naive_expiration_is_utc() -> None:
-    result = lookup(
-        "example.org",
-        now=datetime(2026, 9, 22, 23, 30, tzinfo=UTC),
-        probe=lambda _host, _timeout: _leaf(datetime(2026, 9, 23)),
-    )
+    result = lookup("example.org", now=datetime(2026, 9, 22, 23, 30, tzinfo=UTC), probe=lambda _host, _timeout: _leaf(datetime(2026, 9, 23)))
     assert result.days_remaining == 1
     assert result.expiration is not None
     assert result.expiration.tzinfo is UTC
 
 
 def test_organization_is_preferred_over_common_name() -> None:
-    result = lookup(
-        "example.com",
-        probe=lambda _host, _timeout: _leaf(datetime(2027, 1, 1, tzinfo=UTC), "DigiCert Inc", "R3"),
-    )
+    result = lookup("example.com", probe=lambda _host, _timeout: _leaf(datetime(2027, 1, 1, tzinfo=UTC), "DigiCert Inc", "R3"))
     assert result.issuer == "DigiCert Inc"
 
 
 def test_common_name_fallback() -> None:
-    result = lookup(
-        "example.com",
-        probe=lambda _host, _timeout: _leaf(datetime(2027, 1, 1, tzinfo=UTC), None, "R3"),
-    )
+    result = lookup("example.com", probe=lambda _host, _timeout: _leaf(datetime(2027, 1, 1, tzinfo=UTC), None, "R3"))
     assert result.issuer == "R3"
 
 
 def test_missing_issuer_still_expires() -> None:
-    result = lookup(
-        "example.com",
-        probe=lambda _host, _timeout: _leaf(datetime(2027, 1, 1, tzinfo=UTC), None, None),
-    )
+    result = lookup("example.com", probe=lambda _host, _timeout: _leaf(datetime(2027, 1, 1, tzinfo=UTC), None, None))
     assert result.status == "expires"
     assert result.issuer is None
     assert result.days_remaining is not None
@@ -91,15 +66,7 @@ def test_invalid_host_does_not_call_the_probe() -> None:
     def probe(_host: str, _timeout: float) -> LeafCert:
         raise AssertionError("invalid hosts are not probed")
 
-    for host in (
-        "https://example.com",
-        "example.com:443",
-        "  ",
-        "not a host",
-        "[192.0.2.1]",
-        "fe80::1%eth0",
-        "[fe80::1%eth0]",
-    ):
+    for host in ("https://example.com", "example.com:443", "  ", "not a host", "[192.0.2.1]", "fe80::1%eth0", "[fe80::1%eth0]"):
         result = lookup(host, probe=probe)
         assert result.status == "invalid"
     blank = lookup("   ", probe=probe)
@@ -170,13 +137,7 @@ def _write_cert(tmp_path: Path) -> tuple[Path, Path, datetime]:
     cert_path = tmp_path / "cert.pem"
     key_path = tmp_path / "key.pem"
     cert_path.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
-    key_path.write_bytes(
-        key.private_bytes(
-            serialization.Encoding.PEM,
-            serialization.PrivateFormat.TraditionalOpenSSL,
-            serialization.NoEncryption(),
-        )
-    )
+    key_path.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.TraditionalOpenSSL, serialization.NoEncryption()))
     return cert_path, key_path, not_after
 
 
@@ -234,11 +195,7 @@ def test_empty_peer_certificate_and_sni(monkeypatch: pytest.MonkeyPatch) -> None
     def connect(*_args: object, **_kwargs: object) -> _FakeIO:
         return _FakeIO()
 
-    def wrap(
-        self: ssl.SSLContext,
-        _sock: object,
-        server_hostname: str | None = None,
-    ) -> _FakeIO:
+    def wrap(self: ssl.SSLContext, _sock: object, server_hostname: str | None = None) -> _FakeIO:
         seen.append(server_hostname)
         assert self.minimum_version == ssl.TLSVersion.TLSv1_2
         return _FakeIO()

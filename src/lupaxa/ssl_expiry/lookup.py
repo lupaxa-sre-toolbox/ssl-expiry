@@ -85,20 +85,10 @@ def probe_certificate(host: str, timeout: float, *, port: int = 443) -> LeafCert
     if not der:
         raise RuntimeError("no peer certificate")
     cert = x509.load_der_x509_certificate(der)
-    return LeafCert(
-        not_after=cert.not_valid_after_utc,
-        issuer_organization=_name_text(cert.issuer, NameOID.ORGANIZATION_NAME),
-        issuer_common_name=_name_text(cert.issuer, NameOID.COMMON_NAME),
-    )
+    return LeafCert(not_after=cert.not_valid_after_utc, issuer_organization=_name_text(cert.issuer, NameOID.ORGANIZATION_NAME), issuer_common_name=_name_text(cert.issuer, NameOID.COMMON_NAME))
 
 
-def lookup(
-    host: str,
-    *,
-    timeout: float = DEFAULT_TIMEOUT,
-    now: datetime | None = None,
-    probe: Probe | None = None,
-) -> ExpiryResult:
+def lookup(host: str, *, timeout: float = DEFAULT_TIMEOUT, now: datetime | None = None, probe: Probe | None = None) -> ExpiryResult:
     """Return the TLS expiration status of one host.
 
     Parameters
@@ -143,13 +133,7 @@ def lookup(
     expiration = _as_utc(leaf.not_after)
     issuer = leaf.issuer_organization or leaf.issuer_common_name or None
     remaining = (expiration.date() - moment.date()).days
-    return ExpiryResult(
-        normalized,
-        "expires",
-        issuer=issuer,
-        expiration=expiration,
-        days_remaining=remaining,
-    )
+    return ExpiryResult(normalized, "expires", issuer=issuer, expiration=expiration, days_remaining=remaining)
 
 
 def _normalize_host(host: str) -> str:

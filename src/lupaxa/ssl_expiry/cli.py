@@ -65,55 +65,15 @@ def _program_name(argv0: str) -> str:
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the ``ssl-expiry`` argument parser."""
-    parser = argparse.ArgumentParser(
-        description="Check TLS certificate expiration dates on port 443.",
-    )
+    parser = argparse.ArgumentParser(description="Check TLS certificate expiration dates on port 443.")
+    parser.add_argument("hosts", nargs="*", metavar="HOST", help="Hostname to check; repeat for more than one")
+    parser.add_argument("-f", "--file", action="append", default=[], metavar="PATH", help="File of hostnames, one per line (`-` reads stdin)")
+    parser.add_argument("-t", "--timeout", type=_positive_timeout, default=DEFAULT_TIMEOUT, metavar="SECONDS", help=f"Connection timeout in seconds (default: {DEFAULT_TIMEOUT:g})")
     parser.add_argument(
-        "hosts",
-        nargs="*",
-        metavar="HOST",
-        help="Hostname to check; repeat for more than one",
+        "-w", "--warn-days", type=_non_negative_days, default=DEFAULT_WARN_DAYS, metavar="DAYS", help=(f"Exit 1 when a certificate expires within this many days (default: {DEFAULT_WARN_DAYS})")
     )
-    parser.add_argument(
-        "-f",
-        "--file",
-        action="append",
-        default=[],
-        metavar="PATH",
-        help="File of hostnames, one per line (`-` reads stdin)",
-    )
-    parser.add_argument(
-        "-t",
-        "--timeout",
-        type=_positive_timeout,
-        default=DEFAULT_TIMEOUT,
-        metavar="SECONDS",
-        help=f"Connection timeout in seconds (default: {DEFAULT_TIMEOUT:g})",
-    )
-    parser.add_argument(
-        "-w",
-        "--warn-days",
-        type=_non_negative_days,
-        default=DEFAULT_WARN_DAYS,
-        metavar="DAYS",
-        help=(
-            "Exit 1 when a certificate expires within this many days "
-            f"(default: {DEFAULT_WARN_DAYS})"
-        ),
-    )
-    parser.add_argument(
-        "-s",
-        "--sort",
-        choices=("host", "issuer", "date", "days"),
-        help="Sort the table by host, issuer, date, or days",
-    )
-    parser.add_argument(
-        "--order",
-        type=_sort_order,
-        default=None,
-        metavar="DIRECTION",
-        help="Sort ascending or descending (default: ascending)",
-    )
+    parser.add_argument("-s", "--sort", choices=("host", "issuer", "date", "days"), help="Sort the table by host, issuer, date, or days")
+    parser.add_argument("--order", type=_sort_order, default=None, metavar="DIRECTION", help="Sort ascending or descending (default: ascending)")
     parser.add_argument("--version", action="version", version=get_version())
     return parser
 
@@ -139,20 +99,7 @@ def read_domains(path: str) -> list[str]:
 
 _HEADERS = ("Host", "Issuer", "Date", "Days")
 _MISSING = "—"
-_MONTHS = (
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-)
+_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
 
 def _ordinal(day: int) -> str:
@@ -171,11 +118,7 @@ def format_expiration(expiration: datetime, days_remaining: int) -> str:
 def result_cells(result: ExpiryResult) -> tuple[str, str, str, str]:
     """Return the host, issuer, date, and days cells for one result."""
     issuer = result.issuer or _MISSING
-    if (
-        result.status == "expires"
-        and result.expiration is not None
-        and result.days_remaining is not None
-    ):
+    if result.status == "expires" and result.expiration is not None and result.days_remaining is not None:
         date = format_expiration(result.expiration, result.days_remaining)
         return (result.host, issuer, date, str(result.days_remaining))
     if result.status == "invalid":
@@ -204,10 +147,7 @@ def _sort_results(results: list[ExpiryResult], column: str, *, descending: bool)
     if column == "issuer":
         present = [item for item in results if item.issuer]
         missing = [item for item in results if not item.issuer]
-        present.sort(
-            key=lambda item: (item.issuer or "").casefold(),
-            reverse=descending,
-        )
+        present.sort(key=lambda item: (item.issuer or "").casefold(), reverse=descending)
         results[:] = present + missing
         return
 

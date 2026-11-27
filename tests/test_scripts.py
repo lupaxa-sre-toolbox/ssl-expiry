@@ -18,13 +18,6 @@ def test_command_points_at_main() -> None:
 def test_python_m_module_requires_host() -> None:
     repo_root = Path(__file__).resolve().parents[1]
     env = {**os.environ, "PYTHONPATH": "src"}
-    result = subprocess.run(
-        [sys.executable, "-m", "lupaxa.ssl_expiry"],
-        cwd=repo_root,
-        env=env,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+    result = subprocess.run([sys.executable, "-m", "lupaxa.ssl_expiry"], cwd=repo_root, env=env, check=False, capture_output=True, text=True)
     assert result.returncode == 2
     assert "usage:" in result.stdout.lower()

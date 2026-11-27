@@ -2,14 +2,7 @@
 
 from __future__ import annotations
 
-from .lookup import (
-    DEFAULT_TIMEOUT,
-    DEFAULT_WARN_DAYS,
-    ExpiryResult,
-    LeafCert,
-    lookup,
-    probe_certificate,
-)
+from .lookup import DEFAULT_TIMEOUT, DEFAULT_WARN_DAYS, ExpiryResult, LeafCert, lookup, probe_certificate
 from .version import __version__, get_version
 
 __all__ = [

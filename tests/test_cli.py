@@ -7,45 +7,21 @@ from pathlib import Path
 
 import pytest
 
-from lupaxa.ssl_expiry.cli import (
-    expand_domains,
-    format_expiration,
-    format_table,
-    main,
-    read_domains,
-)
+from lupaxa.ssl_expiry.cli import expand_domains, format_expiration, format_table, main, read_domains
 from lupaxa.ssl_expiry.lookup import ExpiryResult
 
 
 def _expires(host: str, days: int, issuer: str | None = "Let's Encrypt") -> ExpiryResult:
     expiration = datetime(2026, 9, 22, tzinfo=UTC)
-    return ExpiryResult(
-        host,
-        "expires",
-        issuer=issuer,
-        expiration=expiration,
-        days_remaining=days,
-    )
+    return ExpiryResult(host, "expires", issuer=issuer, expiration=expiration, days_remaining=days)
 
 
 def test_format_table() -> None:
     when = datetime(2026, 1, 2, tzinfo=UTC)
     table = format_table(
         [
-            ExpiryResult(
-                "example.com",
-                "expires",
-                issuer="Let's Encrypt",
-                expiration=datetime(2027, 3, 15, tzinfo=UTC),
-                days_remaining=173,
-            ),
-            ExpiryResult(
-                "example.org",
-                "expires",
-                issuer="DigiCert Inc",
-                expiration=when,
-                days_remaining=-12,
-            ),
+            ExpiryResult("example.com", "expires", issuer="Let's Encrypt", expiration=datetime(2027, 3, 15, tzinfo=UTC), days_remaining=173),
+            ExpiryResult("example.org", "expires", issuer="DigiCert Inc", expiration=when, days_remaining=-12),
             ExpiryResult("slow.test", "error", error="timed out"),
             ExpiryResult("nope.invalid", "invalid"),
         ]
@@ -93,9 +69,7 @@ def test_help_version_and_missing_host(capsys: pytest.CaptureFixture[str]) -> No
     assert "usage:" in capsys.readouterr().out.lower()
 
 
-def test_multiple_hosts(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_multiple_hosts(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     seen: list[str] = []
 
     def fake(host: str, **_kwargs: object) -> ExpiryResult:
@@ -142,11 +116,7 @@ def test_exit_codes(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixtu
     assert main(["soon.example", "slow.example"]) == 1
 
 
-def test_file_hosts(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_file_hosts(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = tmp_path / "hosts.txt"
     path.write_text("safe.example,other.example\n", encoding="utf-8")
     seen: list[str] = []
@@ -161,9 +131,7 @@ def test_file_hosts(
     assert "safe.example" in capsys.readouterr().out
 
 
-def test_invalid_and_timeout_stay_in_the_table(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_invalid_and_timeout_stay_in_the_table(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     def fake(host: str, **_kwargs: object) -> ExpiryResult:
         if host == "slow.com":
             return ExpiryResult(host, "error", error="connect timed out")
@@ -187,30 +155,10 @@ def _row_hosts(output: str) -> list[str]:
     return names
 
 
-def test_sort_by_host_issuer_date_and_days(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    later = ExpiryResult(
-        "later.com",
-        "expires",
-        issuer="Zulu",
-        expiration=datetime(2027, 3, 1, tzinfo=UTC),
-        days_remaining=100,
-    )
-    sooner = ExpiryResult(
-        "sooner.com",
-        "expires",
-        issuer="Alpha",
-        expiration=datetime(2026, 6, 1, tzinfo=UTC),
-        days_remaining=10,
-    )
-    gone = ExpiryResult(
-        "gone.com",
-        "expires",
-        issuer=None,
-        expiration=datetime(2025, 1, 1, tzinfo=UTC),
-        days_remaining=-20,
-    )
+def test_sort_by_host_issuer_date_and_days(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    later = ExpiryResult("later.com", "expires", issuer="Zulu", expiration=datetime(2027, 3, 1, tzinfo=UTC), days_remaining=100)
+    sooner = ExpiryResult("sooner.com", "expires", issuer="Alpha", expiration=datetime(2026, 6, 1, tzinfo=UTC), days_remaining=10)
+    gone = ExpiryResult("gone.com", "expires", issuer=None, expiration=datetime(2025, 1, 1, tzinfo=UTC), days_remaining=-20)
     answers = {item.host: item for item in (later, sooner, gone)}
 
     def fake(host: str, **_kwargs: object) -> ExpiryResult:
